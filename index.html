@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Chord Transposer – Worship Ready</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <style>
+      :root {
+        --bg: #121212;
+        --panel: #1f1f1f;
+        --panel2: #262626;
+        --border: #3a3a3a;
+        --accent: #00aaff;
+        --accent2: #28a745;
+        --text: #eaeaea;
+      }
+
+      body {
+        margin: 0;
+        padding: 20px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, BlinkMacSystemFont;
+      }
+
+      h1 {
+        text-align: center;
+        margin-bottom: 25px;
+      }
+
+      .container {
+        max-width: 1000px;
+        margin: auto;
+        display: grid;
+        gap: 20px;
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px;
+      }
+
+      .panel h2 {
+        margin-top: 0;
+        font-size: 1.1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      textarea,
+      pre {
+        width: 100%;
+        min-height: 320px;
+        background: var(--panel2);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 14px;
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 15px;
+        line-height: 1.6;
+        white-space: pre-wrap;
+      }
+
+      pre {
+        margin: 0;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+      }
+
+      select,
+      button {
+        padding: 9px 14px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: #2b2b2b;
+        color: var(--text);
+        font-size: 14px;
+        cursor: pointer;
+      }
+
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        font-weight: 600;
+      }
+
+      button.secondary {
+        background: #333;
+      }
+
+      button.success {
+        background: var(--accent2);
+        border-color: var(--accent2);
+      }
+
+      button:hover {
+        filter: brightness(1.15);
+      }
+
+      .small-btns {
+        display: flex;
+        gap: 6px;
+      }
+
+      .footer-note {
+        text-align: center;
+        opacity: 0.7;
+        font-size: 0.85rem;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1>🎸 Chord Transposer</h1>
+
+    <div class="container">
+      <!-- INPUT -->
+      <div class="panel">
+        <h2>
+          📝 Input
+          <span class="small-btns">
+            <button class="secondary" onclick="selectInput()">
+              Select All
+            </button>
+            <button class="secondary" onclick="pasteInput()">Paste</button>
+          </span>
+        </h2>
+        <textarea id="input"></textarea>
+      </div>
+
+      <!-- CONTROLS -->
+      <div class="panel">
+        <div class="controls">
+          <select id="from">
+            <option>C</option>
+            <option>Db</option>
+            <option>D</option>
+            <option>Eb</option>
+            <option>E</option>
+            <option>F</option>
+            <option>Gb</option>
+            <option>G</option>
+            <option>Ab</option>
+            <option>A</option>
+            <option>Bb</option>
+            <option>B</option>
+          </select>
+
+          <span>→</span>
+
+          <select id="to">
+            <option>C</option>
+            <option>Db</option>
+            <option>D</option>
+            <option>Eb</option>
+            <option>E</option>
+            <option>F</option>
+            <option>Gb</option>
+            <option>G</option>
+            <option>Ab</option>
+            <option>A</option>
+            <option>Bb</option>
+            <option>B</option>
+          </select>
+
+          <select id="notation">
+            <option value="flat">Prefer Flats</option>
+            <option value="sharp">Prefer Sharps</option>
+          </select>
+
+          <button class="primary" onclick="transpose()">Transpose</button>
+        </div>
+      </div>
+
+      <!-- OUTPUT -->
+      <div class="panel">
+        <h2>
+          🎼 Transposed
+          <span class="small-btns">
+            <button class="secondary" onclick="selectOutput()">
+              Select All
+            </button>
+            <button class="success" onclick="copyOutput()">Copy</button>
+          </span>
+        </h2>
+        <pre id="output"></pre>
+      </div>
+
+      <div class="footer-note">
+        Clean roots • Safe extensions • Worship-ready notation
+      </div>
+    </div>
+
+    <script>
+      /* =========================
+   NOTE SYSTEM
+========================= */
+
+      const flatNotes = [
+        "C",
+        "Db",
+        "D",
+        "Eb",
+        "E",
+        "F",
+        "Gb",
+        "G",
+        "Ab",
+        "A",
+        "Bb",
+        "B",
+      ];
+      const sharpNotes = [
+        "C",
+        "C#",
+        "D",
+        "D#",
+        "E",
+        "F",
+        "F#",
+        "G",
+        "G#",
+        "A",
+        "A#",
+        "B",
+      ];
+
+      const noteToNum = {
+        C: 0,
+        "B#": 0,
+        "C#": 1,
+        Db: 1,
+        D: 2,
+        "D#": 3,
+        Eb: 3,
+        E: 4,
+        Fb: 4,
+        F: 5,
+        "E#": 5,
+        "F#": 6,
+        Gb: 6,
+        G: 7,
+        "G#": 8,
+        Ab: 8,
+        A: 9,
+        "A#": 10,
+        Bb: 10,
+        B: 11,
+        Cb: 11,
+      };
+
+      function transposeNote(note, shift, preferFlat) {
+        const num = (noteToNum[note] + shift + 12) % 12;
+        return preferFlat ? flatNotes[num] : sharpNotes[num];
+      }
+
+      /* =========================
+   MAIN TRANSPOSER
+========================= */
+
+      function transpose() {
+        const input = document.getElementById("input").value;
+        const from = document.getElementById("from").value;
+        const to = document.getElementById("to").value;
+        const preferFlat = document.getElementById("notation").value === "flat";
+
+        const shift = (noteToNum[to] - noteToNum[from] + 12) % 12;
+
+        let output = input;
+
+        // chord roots ONLY (not English words)
+        output = output.replace(
+          /(^|[\s(\[])([A-G][#b]?)(?=[\s0-9/#bmMsuad(]|$)/g,
+          (_, pre, note) => pre + transposeNote(note, shift, preferFlat)
+        );
+
+        // slash bass notes
+        output = output.replace(
+          /(\/)([A-G][#b]?)/g,
+          (_, slash, note) => slash + transposeNote(note, shift, preferFlat)
+        );
+
+        document.getElementById("output").textContent = output;
+      }
+
+      /* =========================
+   CLIPBOARD TOOLS
+========================= */
+
+      function selectInput() {
+        const t = document.getElementById("input");
+        t.focus();
+        t.select();
+      }
+
+      function selectOutput() {
+        const r = document.getElementById("output");
+        const range = document.createRange();
+        range.selectNodeContents(r);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+
+      async function pasteInput() {
+        try {
+          const text = await navigator.clipboard.readText();
+          document.getElementById("input").value = text;
+          transpose();
+        } catch {
+          alert("Clipboard access denied");
+        }
+      }
+
+      async function copyOutput() {
+        try {
+          await navigator.clipboard.writeText(
+            document.getElementById("output").textContent
+          );
+        } catch {
+          alert("Clipboard access denied");
+        }
+      }
+
+      /* =========================
+   DEMO CONTENT
+========================= */
+
+      document.getElementById("input").value = `Make Us One
+The Brooklyn Tabernacle
+
+[Intro] G G/F A/E E A D/E
+
+[Verse]
+               AM7     Bm7          C#m7 (A/C#)
+Make us one, Lord, make us one
+         Em7  A7             DM7   C#m7
+Holy Spirit,    make us one
+               F#7
+Let Your love flow
+           Bm          G7
+So the world will know
+             A/E  D/E   A   (repeat D/E) (modulate Eb/F)
+We are one    in    You
+`;
+
+      transpose();
+    </script>
+  </body>
+</html>
